@@ -1,0 +1,9 @@
+codex_quota_live.json
+codex_quota_history.csv
+codex_quota_fetch.log
+*.lnk
+*.tmp
+*.log
+
+.DS_Store
+Thumbs.db
