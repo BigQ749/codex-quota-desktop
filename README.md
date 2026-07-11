@@ -10,10 +10,6 @@
 
 界面为简体中文，小窗置顶显示，可以拖动。
 
-## 截图
-
-暂无截图。运行后会显示一个小型深色悬浮窗。
-
 ## 工作方式
 
 脚本读取本机：
@@ -67,10 +63,11 @@ powershell.exe -ExecutionPolicy Bypass -File .\codex_quota_launcher.ps1
 powershell.exe -ExecutionPolicy Bypass -File .\install_codex_quota_desktop_shortcuts.ps1
 ```
 
-会创建两个快捷方式：
+会创建一个快捷方式：
 
 - `Codex额度`
-- `关闭Codex额度`
+
+如果桌面上存在旧版的 `关闭Codex额度` 快捷方式，安装脚本会自动删除它。
 
 ## 开机自启
 
@@ -80,9 +77,7 @@ powershell.exe -ExecutionPolicy Bypass -File .\install_codex_quota_startup.ps1
 
 ## 关闭
 
-```powershell
-powershell.exe -ExecutionPolicy Bypass -File .\codex_quota_stop.ps1
-```
+点击小窗右上角 `×` 即可关闭小窗和后台同步。
 
 ## 文件说明
 
@@ -92,11 +87,9 @@ powershell.exe -ExecutionPolicy Bypass -File .\codex_quota_stop.ps1
 | `codex_quota_fetch_loop.ps1` | 每 60 秒同步一次，并写入历史记录 |
 | `codex_quota_widget.ps1` | WinForms 桌面悬浮窗 |
 | `codex_quota_launcher.ps1` | 启动后台同步和小窗 |
-| `codex_quota_stop.ps1` | 关闭小窗和后台同步 |
 | `install_codex_quota_desktop_shortcuts.ps1` | 创建桌面快捷方式 |
 | `install_codex_quota_startup.ps1` | 创建开机自启快捷方式 |
 | `launch_codex_quota_widget.vbs` | 隐藏窗口启动器 |
-| `stop_codex_quota_widget.vbs` | 隐藏窗口关闭器 |
 | `start_codex_quota_widget.bat` | 双击启动入口 |
 
 ## 本地生成文件

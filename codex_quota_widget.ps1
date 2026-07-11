@@ -100,6 +100,12 @@ foreach ($control in @($titleLabel, $closeLabel, $shortTitle, $shortPercent, $sh
 
 $closeLabel.Add_Click({ $form.Close() })
 
+$form.Add_FormClosed({
+    Get-CimInstance Win32_Process |
+        Where-Object { $_.CommandLine -like "*codex_quota_fetch_loop.ps1*" } |
+        ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+})
+
 $dragging = $false
 $dragStart = New-Object System.Drawing.Point
 $form.Add_MouseDown({
