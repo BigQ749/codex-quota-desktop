@@ -100,6 +100,10 @@ powershell.exe -ExecutionPolicy Bypass -File .\install_codex_quota_startup.ps1
 - `codex_quota_history.csv`
 - `codex_quota_fetch.log`
 
+## 数据防抖
+
+有时 usage 接口会短暂返回一组看起来像“新空窗口”的数据，例如 5 小时和每周额度都变成 99%，下一次同步又恢复正常。脚本会把这种孤立跳变当作瞬时异常，先保留上一条可信数据；如果连续多次都返回同样的新窗口，才接受为真实变化。
+
 ## 许可证
 
 MIT

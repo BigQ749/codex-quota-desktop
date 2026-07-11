@@ -39,6 +39,76 @@ function Convert-Window {
     }
 }
 
+function Get-NumberOrNull {
+    param($Value)
+
+    if ($null -eq $Value) { return $null }
+    return [double]$Value
+}
+
+function Set-ObjectProperty {
+    param(
+        $Object,
+        [string]$Name,
+        $Value
+    )
+
+    if ($null -eq $Object) { return }
+
+    if ($Object.PSObject.Properties.Name -contains $Name) {
+        $Object.$Name = $Value
+    }
+    else {
+        $Object | Add-Member -NotePropertyName $Name -NotePropertyValue $Value
+    }
+}
+
+function Test-TransientFreshWindow {
+    param(
+        $Current,
+        $Previous
+    )
+
+    if ($null -eq $Current -or $null -eq $Previous) { return $false }
+    if ($null -eq $Previous.shortWindow -or $null -eq $Previous.weekly) { return $false }
+
+    $currentShortUsed = Get-NumberOrNull $Current.shortWindow.usedPercent
+    $currentWeeklyUsed = Get-NumberOrNull $Current.weekly.usedPercent
+    $previousShortUsed = Get-NumberOrNull $Previous.shortWindow.usedPercent
+    $previousWeeklyUsed = Get-NumberOrNull $Previous.weekly.usedPercent
+
+    if ($null -eq $currentShortUsed -or $null -eq $currentWeeklyUsed) { return $false }
+    if ($null -eq $previousShortUsed -or $null -eq $previousWeeklyUsed) { return $false }
+
+    $looksLikeFreshEmptyBucket = ($currentShortUsed -le 2 -and $currentWeeklyUsed -le 2)
+    $previousHadRealUsage = ($previousShortUsed -ge 5 -or $previousWeeklyUsed -ge 5)
+
+    if (-not ($looksLikeFreshEmptyBucket -and $previousHadRealUsage)) {
+        return $false
+    }
+
+    try {
+        $currentShortReset = [datetimeoffset]::Parse([string]$Current.shortWindow.resetAt)
+        $previousShortReset = [datetimeoffset]::Parse([string]$Previous.shortWindow.resetAt)
+        $shortResetJumpMinutes = [math]::Abs(($currentShortReset - $previousShortReset).TotalMinutes)
+    }
+    catch {
+        return $false
+    }
+
+    return ($shortResetJumpMinutes -ge 30)
+}
+
+$previousData = $null
+if (Test-Path -LiteralPath $OutputPath) {
+    try {
+        $previousData = Get-Content -LiteralPath $OutputPath -Raw -Encoding UTF8 | ConvertFrom-Json
+    }
+    catch {
+        $previousData = $null
+    }
+}
+
 $authPath = Join-Path $env:USERPROFILE ".codex\auth.json"
 $auth = Get-Content -LiteralPath $authPath -Raw -Encoding UTF8 | ConvertFrom-Json
 $token = $auth.tokens.access_token
@@ -64,7 +134,27 @@ $data = [ordered]@{
         planType = $usage.plan_type
         allowed = [bool]$usage.rate_limit.allowed
         limitReached = [bool]$usage.rate_limit.limit_reached
+        rejectedFreshWindowCount = 0
     }
+}
+
+if (Test-TransientFreshWindow -Current $data -Previous $previousData) {
+    $rejectCount = 1
+    if ($null -ne $previousData.source -and $null -ne $previousData.source.rejectedFreshWindowCount) {
+        $rejectCount = [int]$previousData.source.rejectedFreshWindowCount + 1
+    }
+
+    if ($rejectCount -lt 3) {
+        Set-ObjectProperty -Object $previousData.source -Name "rejectedFreshWindowCount" -Value $rejectCount
+        Set-ObjectProperty -Object $previousData.source -Name "lastRejectedAt" -Value ([DateTimeOffset]::Now.ToString("o"))
+        Set-ObjectProperty -Object $previousData.source -Name "lastRejectedReason" -Value "忽略一次疑似后端瞬时空额度窗口"
+        $json = $previousData | ConvertTo-Json -Depth 10
+        Set-Content -LiteralPath $OutputPath -Value $json -Encoding UTF8
+        Write-Output $json
+        return
+    }
+
+    $data.source.acceptedAfterTransientChecks = $true
 }
 
 $json = $data | ConvertTo-Json -Depth 10
