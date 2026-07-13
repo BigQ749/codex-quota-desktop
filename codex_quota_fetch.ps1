@@ -39,6 +39,46 @@ function Convert-Window {
     }
 }
 
+function Find-WindowByMinutes {
+    param(
+        $Usage,
+        [int]$Minutes
+    )
+
+    $windows = @(
+        $Usage.rate_limit.primary_window,
+        $Usage.rate_limit.secondary_window
+    )
+
+    foreach ($window in $windows) {
+        if ($null -eq $window -or $null -eq $window.limit_window_seconds) {
+            continue
+        }
+
+        $windowMinutes = [int]($window.limit_window_seconds / 60)
+        if ($windowMinutes -eq $Minutes) {
+            return $window
+        }
+    }
+
+    return $null
+}
+
+function Find-WeeklyWindow {
+    param($Usage)
+
+    $weekly = Find-WindowByMinutes -Usage $Usage -Minutes 10080
+    if ($null -ne $weekly) {
+        return $weekly
+    }
+
+    if ($null -ne $Usage.rate_limit.secondary_window) {
+        return $Usage.rate_limit.secondary_window
+    }
+
+    return $Usage.rate_limit.primary_window
+}
+
 function Get-NumberOrNull {
     param($Value)
 
@@ -70,33 +110,31 @@ function Test-TransientFreshWindow {
     )
 
     if ($null -eq $Current -or $null -eq $Previous) { return $false }
-    if ($null -eq $Previous.shortWindow -or $null -eq $Previous.weekly) { return $false }
+    if ($null -eq $Previous.weekly -or $null -eq $Current.weekly) { return $false }
 
-    $currentShortUsed = Get-NumberOrNull $Current.shortWindow.usedPercent
     $currentWeeklyUsed = Get-NumberOrNull $Current.weekly.usedPercent
-    $previousShortUsed = Get-NumberOrNull $Previous.shortWindow.usedPercent
     $previousWeeklyUsed = Get-NumberOrNull $Previous.weekly.usedPercent
 
-    if ($null -eq $currentShortUsed -or $null -eq $currentWeeklyUsed) { return $false }
-    if ($null -eq $previousShortUsed -or $null -eq $previousWeeklyUsed) { return $false }
+    if ($null -eq $currentWeeklyUsed) { return $false }
+    if ($null -eq $previousWeeklyUsed) { return $false }
 
-    $looksLikeFreshEmptyBucket = ($currentShortUsed -le 2 -and $currentWeeklyUsed -le 2)
-    $previousHadRealUsage = ($previousShortUsed -ge 5 -or $previousWeeklyUsed -ge 5)
+    $looksLikeFreshEmptyBucket = ($currentWeeklyUsed -le 2)
+    $previousHadRealUsage = ($previousWeeklyUsed -ge 5)
 
     if (-not ($looksLikeFreshEmptyBucket -and $previousHadRealUsage)) {
         return $false
     }
 
     try {
-        $currentShortReset = [datetimeoffset]::Parse([string]$Current.shortWindow.resetAt)
-        $previousShortReset = [datetimeoffset]::Parse([string]$Previous.shortWindow.resetAt)
-        $shortResetJumpMinutes = [math]::Abs(($currentShortReset - $previousShortReset).TotalMinutes)
+        $currentWeeklyReset = [datetimeoffset]::Parse([string]$Current.weekly.resetAt)
+        $previousWeeklyReset = [datetimeoffset]::Parse([string]$Previous.weekly.resetAt)
+        $weeklyResetJumpMinutes = [math]::Abs(($currentWeeklyReset - $previousWeeklyReset).TotalMinutes)
     }
     catch {
         return $false
     }
 
-    return ($shortResetJumpMinutes -ge 30)
+    return ($weeklyResetJumpMinutes -ge 30)
 }
 
 $previousData = $null
@@ -125,9 +163,12 @@ $headers = @{
 $url = "https://chatgpt.com/backend-api/wham/usage?supports_rewardless_invites=true"
 $usage = Invoke-RestMethod -Uri $url -Headers $headers -Method GET -TimeoutSec 30
 
+$shortWindow = Find-WindowByMinutes -Usage $usage -Minutes 300
+$weeklyWindow = Find-WeeklyWindow -Usage $usage
+
 $data = [ordered]@{
-    shortWindow = Convert-Window -Title "5 小时限制" -Window $usage.rate_limit.primary_window
-    weekly = Convert-Window -Title "每周限额" -Window $usage.rate_limit.secondary_window
+    shortWindow = Convert-Window -Title "5 小时限制" -Window $shortWindow
+    weekly = Convert-Window -Title "每周限额" -Window $weeklyWindow
     source = @{
         type = "api"
         updatedAt = [DateTimeOffset]::Now.ToString("o")

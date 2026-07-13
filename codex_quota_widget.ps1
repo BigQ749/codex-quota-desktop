@@ -74,7 +74,7 @@ function New-Label {
 $form = New-Object System.Windows.Forms.Form
 $form.Text = "Codex 额度"
 $form.FormBorderStyle = "None"
-$form.Size = New-Object System.Drawing.Size(268, 108)
+$form.Size = New-Object System.Drawing.Size(268, 82)
 $form.StartPosition = "Manual"
 $form.TopMost = $true
 $form.BackColor = [System.Drawing.Color]::FromArgb(28, 28, 28)
@@ -86,15 +86,12 @@ $form.Location = New-Object System.Drawing.Point(($screen.Right - $form.Width - 
 
 $titleLabel = New-Label "Codex 额度" 12 6 100 22 10 ([System.Drawing.FontStyle]::Bold)
 $closeLabel = New-Label "×" 240 4 20 20 11 ([System.Drawing.FontStyle]::Regular) ([System.Drawing.Color]::FromArgb(210, 210, 210)) ([System.Drawing.ContentAlignment]::MiddleCenter)
-$shortTitle = New-Label "5 小时" 14 34 58 18 9
-$shortPercent = New-Label "--%" 76 28 60 28 16 ([System.Drawing.FontStyle]::Bold)
-$shortReset = New-Label "读取中" 138 34 116 18 8 ([System.Drawing.FontStyle]::Regular) ([System.Drawing.Color]::FromArgb(185, 185, 185))
-$weeklyTitle = New-Label "每周" 14 66 58 18 9
-$weeklyPercent = New-Label "--%" 76 60 60 28 16 ([System.Drawing.FontStyle]::Bold)
-$weeklyReset = New-Label "读取中" 138 66 116 18 8 ([System.Drawing.FontStyle]::Regular) ([System.Drawing.Color]::FromArgb(185, 185, 185))
-$statusLabel = New-Label "等待同步" 14 88 230 16 7 ([System.Drawing.FontStyle]::Regular) ([System.Drawing.Color]::FromArgb(135, 135, 135))
+$weeklyTitle = New-Label "每周" 14 36 58 18 9
+$weeklyPercent = New-Label "--%" 76 28 60 28 18 ([System.Drawing.FontStyle]::Bold)
+$weeklyReset = New-Label "读取中" 138 36 116 18 8 ([System.Drawing.FontStyle]::Regular) ([System.Drawing.Color]::FromArgb(185, 185, 185))
+$statusLabel = New-Label "等待同步" 14 60 230 16 7 ([System.Drawing.FontStyle]::Regular) ([System.Drawing.Color]::FromArgb(135, 135, 135))
 
-foreach ($control in @($titleLabel, $closeLabel, $shortTitle, $shortPercent, $shortReset, $weeklyTitle, $weeklyPercent, $weeklyReset, $statusLabel)) {
+foreach ($control in @($titleLabel, $closeLabel, $weeklyTitle, $weeklyPercent, $weeklyReset, $statusLabel)) {
     $form.Controls.Add($control)
 }
 
@@ -130,9 +127,7 @@ function Update-Ui {
             return
         }
 
-        $shortPercent.Text = Get-PercentText $data.shortWindow.remainingPercent
         $weeklyPercent.Text = Get-PercentText $data.weekly.remainingPercent
-        $shortReset.Text = Format-ResetText $data.shortWindow.resetAt
         $weeklyReset.Text = Format-ResetText $data.weekly.resetAt
 
         $updatedAt = [datetimeoffset]::Parse([string]$data.source.updatedAt).LocalDateTime

@@ -4,7 +4,6 @@
 
 它会读取本机 Codex Desktop 的登录状态，并定时同步 ChatGPT/Codex usage 数据，然后在桌面右上角显示：
 
-- 5 小时额度剩余百分比
 - 每周额度剩余百分比
 - 下次重置时间
 
@@ -84,7 +83,7 @@ powershell.exe -ExecutionPolicy Bypass -File .\install_codex_quota_startup.ps1
 | 文件 | 作用 |
 | --- | --- |
 | `codex_quota_fetch.ps1` | 读取 Codex usage 接口，生成本地 JSON |
-| `codex_quota_fetch_loop.ps1` | 每 60 秒同步一次，并写入历史记录 |
+| `codex_quota_fetch_loop.ps1` | 每 60 秒同步一次，并写入每周额度历史记录 |
 | `codex_quota_widget.ps1` | WinForms 桌面悬浮窗 |
 | `codex_quota_launcher.ps1` | 启动后台同步和小窗 |
 | `install_codex_quota_desktop_shortcuts.ps1` | 创建桌面快捷方式 |
@@ -102,7 +101,7 @@ powershell.exe -ExecutionPolicy Bypass -File .\install_codex_quota_startup.ps1
 
 ## 数据防抖
 
-有时 usage 接口会短暂返回一组看起来像“新空窗口”的数据，例如 5 小时和每周额度都变成 99%，下一次同步又恢复正常。脚本会把这种孤立跳变当作瞬时异常，先保留上一条可信数据；如果连续多次都返回同样的新窗口，才接受为真实变化。
+有时 usage 接口会短暂返回一组看起来像“新空窗口”的数据，例如每周额度突然变成 99%，下一次同步又恢复正常。脚本会把这种孤立跳变当作瞬时异常，先保留上一条可信数据；如果连续多次都返回同样的新窗口，才接受为真实变化。
 
 ## 许可证
 
