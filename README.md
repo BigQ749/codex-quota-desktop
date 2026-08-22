@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="./assets/readme/hero.gif" width="100%" alt="Codex 额度桌面小窗：每周剩余百分比和下次重置时间。">
+</p>
+
 # Codex Quota Desktop
 
 一个很小的 Windows 桌面悬浮窗，用来查看 Codex 当前额度。
